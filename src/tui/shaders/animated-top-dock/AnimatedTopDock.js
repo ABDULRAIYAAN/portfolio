@@ -286,7 +286,7 @@ function P({ className: n = "", ...u }) {
   ] }) : /* @__PURE__ */ t("div", { className: `animated-top-dock-component${n ? ` ${n}` : ""}`, children: [
     /* @__PURE__ */ t("nav", { ref: s, className: "animated-top-dock__nav", "aria-label": "Animated top dock", "data-dock-state": "idle", "data-dock-max": "0.00", children: [
       /* @__PURE__ */ e("button", { className: "animated-top-dock__item animated-top-dock__logo", "data-dock-item": !0, type: "button", "aria-label": "Home", onClick: () => { d(""); window.scrollTo({ top: 0, behavior: "smooth" }); }, children: "R" }),
-      _.map((i) => /* @__PURE__ */ t("button", { className: "animated-top-dock__item animated-top-dock__link", "data-dock-item": !0, type: "button", "aria-pressed": v === i.id, onClick: () => d(i.id), children: [
+      _.map((i) => /* @__PURE__ */ t("button", { className: "animated-top-dock__item animated-top-dock__link", "data-dock-item": !0, type: "button", "aria-pressed": v === i.id, onClick: () => { d(i.id); const el = document.getElementById(i.id); if (el) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }, children: [
         /* @__PURE__ */ e("span", { className: "animated-top-dock__icon", "aria-hidden": "true", children: /* @__PURE__ */ e("svg", { viewBox: "0 0 16 16", children: i.icon }) }),
         /* @__PURE__ */ e("span", { children: i.label })
       ] }, i.id))
