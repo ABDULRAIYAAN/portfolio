@@ -353,6 +353,7 @@ const n = `<!doctype html>
       });
 
       stage.addEventListener("dblclick", toggleOrientation);
+      try { window.parent.postMessage({ type: "cc-ready" }, "*"); } catch (e) {}
       window.addEventListener("message", (event) => {
         const d = event.data;
         if (!d || d.type !== "phase" || !Number.isFinite(d.v)) return;

@@ -36,7 +36,7 @@ mount("dock", <div className="shader-frame-dock"><AnimatedTopDock variant="sable
 mount("water", <ElementsCollection variant="water" speed={0.7} size={1} particleAmount={1} hue={0} saturation={0} brightness={1} opacity={1} />);
 mount("sk", <InView><Sketch /></InView>);
 mount("wire", <InView><WireframeForms variant="sphere" mode="dark" speed={3} size={1} length={1} density={1} opacity={0.35} hue={0} saturation={1} brightness={1} /></InView>);
-mount("cc", <InView><CharacterCarousel variant="wave" speed={1} scale={1.55} opacity={1} hue={0} saturation={1} brightness={1} /></InView>);
+mount("cc", <InView margin="1800px"><CharacterCarousel variant="wave" speed={1} scale={1.55} opacity={1} hue={0} saturation={1} brightness={1} /></InView>);
 
 /* a card in the carousel asks the page to open that project's brief */
 window.addEventListener("message", (e) => {
