@@ -328,7 +328,7 @@ void main(){
   float u = texture(uState, vUv + vec2(0.0, uTexel.y)).r;
   float d = texture(uState, vUv - vec2(0.0, uTexel.y)).r;
   float next = (l + r + u + d) * 0.5 - s.g;
-  next *= 0.984;
+  next *= 0.972;
   if (uDrop.z != 0.0){
     float dd = distance(vUv, uDrop.xy);
     next += uDrop.z * exp(-dd * dd * 3800.0);
@@ -350,9 +350,9 @@ void main(){
   float hx = texture(uState, suv + vec2(uSimTexel.x, 0.0)).r - texture(uState, suv - vec2(uSimTexel.x, 0.0)).r;
   float hy = texture(uState, suv + vec2(0.0, uSimTexel.y)).r - texture(uState, suv - vec2(0.0, uSimTexel.y)).r;
   vec2 grad = vec2(hx, hy);
-  vec3 nrm = normalize(vec3(-grad * 30.0, 1.0));
+  vec3 nrm = normalize(vec3(-grad * 16.0, 1.0));
 
-  vec2 ruv = vUv + grad * 0.22;          // refracted lookup
+  vec2 ruv = vUv + grad * 0.1;          // refracted lookup
   float d  = sdf(ruv);
 
   // deep water base
@@ -704,14 +704,14 @@ class Panel {
         const dx = p.x - last.x, dy = p.y - last.y;
         const speed = Math.hypot(dx, dy) / (dt / 1000);
         if (this.opts.sim && speed > 0.05 && this.dropQueue.length < 6)
-          this.dropQueue.push({ x: p.x, y: p.y, s: Math.min(speed * 0.07, 0.28) });
+          this.dropQueue.push({ x: p.x, y: p.y, s: Math.min(speed * 0.035, 0.12) });
         this.windTarget = Math.max(-1, Math.min(1, dx / (dt / 1000) * 0.25));
       }
       last = p; lastT = now;
     });
     this.el.addEventListener('pointerdown', e => {
       const p = uv(e);
-      if (this.opts.sim) this.dropQueue.push({ x: p.x, y: p.y, s: 0.45 });
+      if (this.opts.sim) this.dropQueue.push({ x: p.x, y: p.y, s: 0.22 });
       this.pointer.x = p.x; this.pointer.y = p.y; this.pointer.active = 1.6;
     });
     this.el.addEventListener('pointerup', () => { this.pointer.active = 1; });
@@ -727,8 +727,8 @@ class Panel {
   stepSim(t) {
     const gl = this.gl;
     if (t > this.nextAutoDrop) {
-      this.dropQueue.push({ x: 0.12 + Math.random() * 0.76, y: 0.12 + Math.random() * 0.76, s: 0.12 + Math.random() * 0.3 });
-      this.nextAutoDrop = t + 0.5 + Math.random() * 1.4;
+      this.dropQueue.push({ x: 0.12 + Math.random() * 0.76, y: 0.12 + Math.random() * 0.76, s: 0.05 + Math.random() * 0.12 });
+      this.nextAutoDrop = t + 2.2 + Math.random() * 3.0;
     }
     gl.useProgram(this.simProg);
     gl.viewport(0, 0, SIM_RES, SIM_RES);
