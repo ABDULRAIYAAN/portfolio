@@ -35,7 +35,7 @@ export function hwfFitSize(measured, width) {
 }
 
 const HWF_CSS = `
-.hwf-root{position:relative;width:100%;overflow:hidden;isolation:isolate;background:var(--hwf-bg);color:var(--hwf-ink);-webkit-font-smoothing:antialiased}
+.hwf-root{border:0;padding:0;position:relative;width:100%;overflow:hidden;isolation:isolate;background:var(--hwf-bg);color:var(--hwf-ink);-webkit-font-smoothing:antialiased}
 .hwf-root canvas{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
 .hwf-top{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr));gap:24px;padding:clamp(22px,3.4vw,40px) clamp(20px,3.4vw,44px) 0;font-family:var(--hwf-mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;line-height:1.75}
 .hwf-brand strong{display:block;font-weight:500}
@@ -147,8 +147,8 @@ export default function HalftoneWordmarkFooter({
     const draw = (now) => {
       const o = opts.current;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = o.colors.background;
-      ctx.fillRect(0, 0, w, h);
+      if (o.colors.background === "transparent") ctx.clearRect(0, 0, w, h);
+      else { ctx.fillStyle = o.colors.background; ctx.fillRect(0, 0, w, h); }
       const r = o.interactive && !reduced ? Math.max(0, o.radius) : 0;
       const ringAge = ring.t < 0 ? 1e9 : now - ring.t;
       const ringR = ringAge * 0.9;
@@ -183,7 +183,7 @@ export default function HalftoneWordmarkFooter({
       }
       if (grainTile && o.grain > 0) {
         ctx.globalAlpha = Math.min(1, o.grain) * 0.09;
-        ctx.globalCompositeOperation = "overlay";
+        ctx.globalCompositeOperation = o.colors.background === "transparent" ? "source-atop" : "overlay";
         const pattern = ctx.createPattern(grainTile, "repeat");
         if (pattern) { ctx.fillStyle = pattern; ctx.fillRect(0, 0, w, h); }
         ctx.globalAlpha = 1;

@@ -55,7 +55,5 @@ window.addEventListener("message", (e) => {
 
 const FOOT_COLUMNS = [
   { title: "Work", links: [{ label: "Case files", href: "#projects" }, { label: "Experience", href: "#experience" }, { label: "Sketchbook", href: "#letter" }] },
-  { title: "Elsewhere", links: [{ label: "LinkedIn", href: "https://linkedin.com/in/abdulraiyaan", external: true }, { label: "GitHub", href: "https://github.com/ABDULRAIYAAN", external: true }, { label: "Resume", href: "/Abdul_Raiyaan_Resume.pdf", download: "Abdul_Raiyaan_Resume.pdf" }] },
-  { title: "Contact", links: [{ label: "raiyaantopas@gmail.com", href: "mailto:raiyaantopas@gmail.com" }, { label: "Message form", href: "#contact" }] },
 ];
-mount("hwf", <InView margin="300px"><HalftoneWordmarkFooter wordmark="raiyaan" label="Abdul Raiyaan" meta="Computer Science, Taylor's University" columns={FOOT_COLUMNS} height="clamp(440px, 56vw, 600px)" /></InView>);
+mount("hwf", <InView margin="300px"><HalftoneWordmarkFooter wordmark="raiyaan" label="Abdul Raiyaan" meta="Computer Science, Taylor's University" columns={FOOT_COLUMNS} palette={{ background: "transparent", ink: "#e8e3d6", warm: "#d8b26a" }} height="clamp(440px, 56vw, 600px)" /></InView>);
