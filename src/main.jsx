@@ -53,7 +53,5 @@ window.addEventListener("message", (e) => {
   b.remove();
 });
 
-const FOOT_COLUMNS = [
-  { title: "Work", links: [{ label: "Case files", href: "#projects" }, { label: "Experience", href: "#experience" }, { label: "Sketchbook", href: "#letter" }] },
-];
-mount("hwf", <InView margin="300px"><HalftoneWordmarkFooter wordmark="raiyaan" label="Abdul Raiyaan" meta="Computer Science, Taylor's University" columns={FOOT_COLUMNS} palette={{ background: "transparent", ink: "#e8e3d6", warm: "#d8b26a" }} height="clamp(440px, 56vw, 600px)" /></InView>);
+
+mount("hwf", <InView margin="300px"><HalftoneWordmarkFooter wordmark="raiyaan" bare palette={{ background: "transparent", ink: "#e8e3d6", warm: "#d8b26a" }} height="clamp(110px, 19vw, 360px)" /></InView>);

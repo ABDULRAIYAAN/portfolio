@@ -67,6 +67,7 @@ export default function HalftoneWordmarkFooter({
   fontWeight = 800,
   monoFamily = MONO_STACK,
   height = "560px",
+  bare = false,
 }) {
   const colors = palette;
   const rootRef = React.useRef(null);
@@ -237,6 +238,8 @@ export default function HalftoneWordmarkFooter({
       <style>{HWF_CSS}</style>
       <canvas ref={canvasRef} aria-hidden="true" />
       <span className="hwf-sr">{wordmark}</span>
+      {bare ? null : (
+        <>
       <div className="hwf-top">
         <div className="hwf-brand"><strong>{label}</strong><span>{meta}</span></div>
         {columns.map((col) => (
@@ -255,6 +258,8 @@ export default function HalftoneWordmarkFooter({
       <div className="hwf-rule">
         {backToTop ? <button type="button" className="hwf-up" onClick={toTop}>Back to top ↑</button> : null}
       </div>
+        </>
+      )}
     </footer>
   );
 }
