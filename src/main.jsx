@@ -4,6 +4,8 @@ import "./tui/style.css";
 import { AnimatedTopDock } from "./tui/shaders/animated-top-dock/AnimatedTopDock.js";
 import { ElementsCollection } from "./tui/shaders/elements/ElementsCollection.js";
 
+import HalftoneWordmarkFooter from "./HalftoneFooter.jsx";
+
 const Sketch = lazy(() => import("./sb/Sketch.jsx"));
 const WireframeForms = lazy(() =>
   import("./tui/shaders/neuform-isolated/NeuformBatchEffects.js").then((m) => ({ default: m.WireframeForms }))
@@ -50,3 +52,10 @@ window.addEventListener("message", (e) => {
   b.click();
   b.remove();
 });
+
+const FOOT_COLUMNS = [
+  { title: "Work", links: [{ label: "Case files", href: "#projects" }, { label: "Experience", href: "#experience" }, { label: "Sketchbook", href: "#letter" }] },
+  { title: "Elsewhere", links: [{ label: "LinkedIn", href: "https://linkedin.com/in/abdulraiyaan", external: true }, { label: "GitHub", href: "https://github.com/ABDULRAIYAAN", external: true }, { label: "Resume", href: "/Abdul_Raiyaan_Resume.pdf", download: "Abdul_Raiyaan_Resume.pdf" }] },
+  { title: "Contact", links: [{ label: "raiyaantopas@gmail.com", href: "mailto:raiyaantopas@gmail.com" }, { label: "Message form", href: "#contact" }] },
+];
+mount("hwf", <InView margin="300px"><HalftoneWordmarkFooter wordmark="raiyaan" label="Abdul Raiyaan" meta="Computer Science, Taylor's University" columns={FOOT_COLUMNS} height="clamp(440px, 56vw, 600px)" /></InView>);
