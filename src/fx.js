@@ -398,6 +398,88 @@ function accModels() {
   if (RM) setTimeout(() => R.forEach((o) => paint(o, 0)), 900);
 }
 
+/* ---------- ASCII portrait build: characters scatter in and flow into the face as you scroll to it ---------- */
+function asciiBuild() {
+  const fig = $("#pt"), inner = fig && $(".pt-in", fig);
+  if (!fig || !inner || RM) return;
+  const GL = ".,:;i1t fLCG08@".replace(" ", "");
+  const P = 3, TW = 18, TH = 26, SRC_W = 2340;
+  const atlas = new Image();
+  const load = Promise.all([
+    fetch("/rd/me-ascii.txt").then((r) => (r.ok ? r.text() : Promise.reject())),
+    new Promise((res, rej) => { atlas.onload = res; atlas.onerror = rej; atlas.src = "/rd/me-atlas.png"; }),
+  ]);
+  load.then(([txt]) => {
+    const rows = txt.split("\n"), R = rows.length, C = 230;
+    const gi = [], cx = [], cy = [];
+    for (let r = 0; r < R; r++) for (let c = 0; c < rows[r].length; c++) {
+      const k = GL.indexOf(rows[r][c]);
+      if (k < 0) continue;
+      gi.push(k); cx.push(c); cy.push(r);
+    }
+    const n = gi.length;
+    const cv = document.createElement("canvas");
+    cv.className = "pt-cv"; cv.setAttribute("aria-hidden", "true");
+    inner.appendChild(cv);
+    const ctx = cv.getContext("2d");
+    const X = new Float32Array(n), Y = new Float32Array(n), VX = new Float32Array(n), VY = new Float32Array(n);
+    const HX = new Float32Array(n), HY = new Float32Array(n);
+    let W = 0, H = 0, dpr = 1, k = 1, cw = 1, ch = 1, started = false, done = false, t0 = 0;
+    const size = () => {
+      const b = inner.getBoundingClientRect();
+      W = Math.max(1, b.width); H = Math.max(1, b.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      cv.style.width = W + "px"; cv.style.height = H + "px";
+      k = W / SRC_W; cw = W / C; ch = cw * 1.8;
+      for (let i = 0; i < n; i++) { HX[i] = cx[i] * cw - P * k; HY[i] = cy[i] * ch - P * k; }
+    };
+    size();
+    for (let i = 0; i < n; i++) {
+      X[i] = Math.random() * W; Y[i] = Math.random() * H * 1.15 - H * 0.08;
+    }
+    addEventListener("resize", size);
+    const draw = (time) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      const kk = 0.07, damp = 0.8, dw = TW * k, dh = TH * k;
+      let moving = 0;
+      const el = (time - t0) / 1000;
+      for (let i = 0; i < n; i++) {
+        const age = el - (HY[i] / H) * 1.1;
+        if (age > 0) {
+          VX[i] = (VX[i] + (HX[i] - X[i]) * kk) * damp; VY[i] = (VY[i] + (HY[i] - Y[i]) * kk) * damp;
+          X[i] += VX[i]; Y[i] += VY[i];
+        }
+        const off = Math.abs(X[i] - HX[i]) + Math.abs(Y[i] - HY[i]);
+        if (off > 0.4) moving++;
+        const warm = off > cw * 1.6 ? TH : 0;
+        ctx.drawImage(atlas, gi[i] * TW, warm, TW, TH, X[i], Y[i], dw, dh);
+      }
+      return moving;
+    };
+    const finish = () => {
+      done = true; fig.classList.remove("pt-anim"); cv.style.opacity = "0";
+      setTimeout(() => cv.remove(), 600);
+      removeEventListener("resize", size);
+    };
+    const loop = (time) => {
+      if (done) return;
+      const m = draw(time);
+      if (m === 0 || (time - t0) / 1000 > 4.2) { finish(); return; }
+      requestAnimationFrame(loop);
+    };
+    fig.classList.add("pt-anim");
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !started) {
+        started = true; io.disconnect(); size();
+        t0 = performance.now(); requestAnimationFrame(loop);
+      }
+    }, { threshold: 0.3 });
+    io.observe(fig);
+  }).catch(() => {});
+}
+
 /* phones: the floating buttons hide while scrolling and after a short idle, and come back on touch, so they never sit on text */
 function floatCalm() {
   if (!matchMedia("(max-width: 860px)").matches) return;
@@ -415,6 +497,7 @@ function floatCalm() {
 
 export function initFx() {
   try { floatCalm(); } catch (e) { console.error(e); }
+  try { asciiBuild(); } catch (e) { console.error(e); }
   try { backToTop(); } catch (e) { console.error(e); }
   try { dockReveal(); } catch (e) { console.error(e); }
   try { portrait(); } catch (e) { console.error(e); }
