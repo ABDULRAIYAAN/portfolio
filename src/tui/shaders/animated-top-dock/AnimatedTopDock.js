@@ -156,11 +156,14 @@ function N(n, u) {
     const d = r.current, s = c.current;
     if (!n || !_ || !d || !s) return;
     const l = _.create(s);
-    let o = 0, h = !0, i = d.getBoundingClientRect();
+    let o = 0, h = !0, i = d.getBoundingClientRect(), LT = 0;
+    const T = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     const m = () => {
       i = d.getBoundingClientRect(), l.resize(i.width, i.height);
     }, x = (g) => {
-      l.resize(i.width, i.height), l.render(g), o = h && !document.hidden ? requestAnimationFrame(x) : 0;
+      o = h && !document.hidden ? requestAnimationFrame(x) : 0;
+      if (T && g - LT < 33) return;
+      LT = g, l.resize(i.width, i.height), l.render(g);
     }, p = (g) => {
       l.setPointer?.(
         (g.clientX - i.left) / Math.max(1, i.width) * 2 - 1,

@@ -87,7 +87,7 @@ function E(w) {
 }
 function X(w, h) {
   const i = new o.WebGLRenderer({ canvas: w, antialias: !0, alpha: !1 });
-  i.setPixelRatio(Math.min(window.devicePixelRatio, 2)), i.setClearColor(658191, 1);
+  i.setPixelRatio(Math.min(window.devicePixelRatio, (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? 1.25 : 2)), i.setClearColor(658191, 1);
   const b = new o.Scene(), M = new o.OrthographicCamera(-1, 1, 1, -1, 0, 1), x = {
     uRes: { value: new o.Vector2(1, 1) },
     uTime: { value: 0 },
@@ -158,7 +158,7 @@ function X(w, h) {
     const l = Math.max(1, Math.round(r)), s = Math.max(1, Math.round(t));
     if (l === f && s === p) return;
     f = l, p = s;
-    const e = Math.min(window.devicePixelRatio, 2);
+    const e = Math.min(window.devicePixelRatio, (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? 1.25 : 2);
     i.setSize(f, p, !1), g.setSize(Math.round(f * e), Math.round(p * e)), x.uRes.value.set(f * e, p * e), u.aspect = f / p, u.fov = u.aspect > 1 ? 42 : 42 / Math.max(0.62, u.aspect), u.updateProjectionMatrix();
     for (const a of d) a.material.uniforms.uBackdrop.value = g.texture;
   }, render: (r = performance.now()) => {

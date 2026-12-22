@@ -398,7 +398,23 @@ function accModels() {
   if (RM) setTimeout(() => R.forEach((o) => paint(o, 0)), 900);
 }
 
+/* phones: the floating buttons hide while scrolling and after a short idle, and come back on touch, so they never sit on text */
+function floatCalm() {
+  if (!matchMedia("(max-width: 860px)").matches) return;
+  const root = document.documentElement;
+  let stop = 0, idle = 0;
+  const hide = () => { if (scrollY > 120) root.classList.add("calm"); };
+  const arm = () => { clearTimeout(idle); idle = setTimeout(hide, 2400); };
+  addEventListener("scroll", () => {
+    if (scrollY > 120) root.classList.add("calm");
+    clearTimeout(stop);
+    stop = setTimeout(() => { root.classList.remove("calm"); arm(); }, 260);
+  }, { passive: true });
+  addEventListener("touchstart", () => { root.classList.remove("calm"); arm(); }, { passive: true });
+}
+
 export function initFx() {
+  try { floatCalm(); } catch (e) { console.error(e); }
   try { backToTop(); } catch (e) { console.error(e); }
   try { dockReveal(); } catch (e) { console.error(e); }
   try { portrait(); } catch (e) { console.error(e); }

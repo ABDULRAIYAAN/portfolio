@@ -540,6 +540,22 @@ body::after{content:"";position:fixed;inset:0;z-index:70;pointer-events:none;opa
  .oa-b{left:18px;right:18px;bottom:18px}
  .oa-b p{font-size:17px}
 }
+
+/* ---- phone polish ---- */
+.snd,.btt{transition:opacity .25s,color .25s,border-color .25s,transform .5s cubic-bezier(.22,1,.36,1)}
+@media (max-width:860px){
+  section{padding-block:clamp(40px,6.5vh,64px)}
+  .snd{width:42px;height:42px;padding:0;justify-content:center;gap:0;background:rgba(243,240,232,.92);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .snd span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .snd svg{width:18px;height:18px}
+  .btt{width:42px;height:42px;background:rgba(243,240,232,.92);-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.calm .snd,html.calm .btt.on{opacity:0;pointer-events:none}
+  .shader-frame-dock .animated-top-dock__item,.shader-frame-dock .animated-top-dock__nav{-webkit-backdrop-filter:blur(10px) saturate(1.4)!important;backdrop-filter:blur(10px) saturate(1.4)!important}
+  html.js .ledger li{transform:translateY(10px)}html.js .ledger li.lit{transform:none}
+  .ledger li{padding-right:0}
+  .ledger li b,.ledger li strong,.ledger li h3{min-width:0;overflow-wrap:anywhere}
+  .ledger li em,.ledger li i,.ledger li small{white-space:nowrap}
+}
 </style>
 
 <div class="prog" id="prog" aria-hidden="true"></div>
