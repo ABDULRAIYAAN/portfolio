@@ -4,6 +4,7 @@ import "./tui/style.css";
 import { AnimatedTopDock } from "./tui/shaders/animated-top-dock/AnimatedTopDock.js";
 import { ElementsCollection } from "./tui/shaders/elements/ElementsCollection.js";
 
+import { initSound } from "./sound.js";
 import HalftoneWordmarkFooter from "./HalftoneFooter.jsx";
 
 const Sketch = lazy(() => import("./sb/Sketch.jsx"));
@@ -55,3 +56,5 @@ window.addEventListener("message", (e) => {
 
 
 mount("hwf", <InView margin="300px"><HalftoneWordmarkFooter wordmark="raiyaan" bare palette={{ background: "transparent", ink: "#e8e3d6", warm: "#d8b26a" }} height="clamp(110px, 19vw, 360px)" /></InView>);
+
+initSound();
