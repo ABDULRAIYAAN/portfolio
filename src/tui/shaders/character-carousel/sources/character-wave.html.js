@@ -3,13 +3,13 @@ const n = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000">
+  <meta name="theme-color" content="#efebe1">
   <title>Character Wave</title>
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme: light;
       font-family: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
-      background: #000;
+      background: #efebe1;
     }
 
     * {
@@ -22,7 +22,7 @@ const n = `<!doctype html>
       height: 100%;
       margin: 0;
       overflow: hidden;
-      background: #000;
+      background: #efebe1;
     }
 
     body {
@@ -46,10 +46,10 @@ const n = `<!doctype html>
       background:
         radial-gradient(
           circle at var(--pointer-x) var(--pointer-y),
-          rgba(255, 255, 255, 0.028),
+          rgba(212, 103, 45, 0.07),
           transparent 24rem
         ),
-        #000;
+        #efebe1;
       perspective: 1100px;
       touch-action: pan-y;
       cursor: crosshair;
@@ -64,8 +64,8 @@ const n = `<!doctype html>
       background: radial-gradient(
         ellipse at center,
         transparent 34%,
-        rgba(0, 0, 0, 0.13) 70%,
-        rgba(0, 0, 0, 0.36) 120%
+        rgba(60, 50, 30, 0.04) 70%,
+        rgba(60, 50, 30, 0.12) 120%
       );
     }
 
@@ -357,12 +357,31 @@ const n = `<!doctype html>
       window.addEventListener("message", (event) => {
         const d = event.data;
         if (!d || d.type !== "phase" || !Number.isFinite(d.v)) return;
-        if (state.active) return;
         state.external = true;
         state.basePhase = d.v;
-        state.targetPhase = d.v;
+        const axis = state.targetOrientation > 0.5 ? state.pointerY : state.pointerX;
+        state.targetPhase = state.active ? d.v + axis * (window.innerWidth < 680 ? 1.55 : 2.45) : d.v;
         state.lastInput = performance.now();
       });
+      /* dragging the cards scrolls the page, which drives the phase */
+      let dragId = null, dragX = 0, dragY = 0, dragMoved = 0;
+      stage.addEventListener("pointerdown", (e) => { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; dragMoved = 0; });
+      stage.addEventListener("pointermove", (e) => {
+        if (dragId !== e.pointerId) return;
+        const dx = e.clientX - dragX, dy = e.clientY - dragY; dragX = e.clientX; dragY = e.clientY;
+        dragMoved += Math.abs(dx);
+        const d = Math.abs(dx) >= Math.abs(dy) ? -dx : 0;
+        if (d) { try { parent.postMessage({ type: "cc-drag", dy: d * 1.6 }, "*"); } catch (_) {} }
+      });
+      const endDrag = (e) => { if (dragId === e.pointerId) dragId = null; };
+      stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
+      stage.addEventListener("click", (e) => {
+        if (dragMoved > 6 || e.target.closest(".card")) return;
+        let best = null, bz = -1e9;
+        cards.forEach((c) => { const r = c.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const z = Number(c.style.zIndex) || 0; if (z >= bz) { bz = z; best = c; } } });
+        if (best) best.click();
+      });
+      stage.addEventListener("click", (e) => { if (dragMoved > 6) { e.stopPropagation(); e.preventDefault(); dragMoved = 0; } }, true);
 
       
 

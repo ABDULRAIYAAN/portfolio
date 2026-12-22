@@ -3,7 +3,7 @@
 let ctx = null, master = null, wind = null, windGain = null, windFilter = null, drone = null;
 let on = false, lastY = 0, lastT = 0, vel = 0, raf = 0;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const store = { get() { try { return localStorage.getItem("snd") === "1"; } catch (e) { return false; } }, set(v) { try { localStorage.setItem("snd", v ? "1" : "0"); } catch (e) {} } };
+const store = { get() { try { return localStorage.getItem("snd") !== "0"; } catch (e) { return true; } }, set(v) { try { localStorage.setItem("snd", v ? "1" : "0"); } catch (e) {} } };
 
 function build() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -33,6 +33,28 @@ function tone(freq, dur, vol, type, slideTo) {
 }
 export const tick = () => tone(900, 0.07, 0.07, "sine", 560);
 export const hover = () => tone(1500, 0.035, 0.022, "sine");
+export const pageTurn = () => {
+  if (!on || !ctx) return;
+  const c = ctx, n = Math.floor(c.sampleRate * 0.34), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { const t = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * Math.min(1, t * 1.1)) * (1 - t * 0.5); }
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.8;
+  const t0 = c.currentTime;
+  f.frequency.setValueAtTime(1200, t0); f.frequency.exponentialRampToValueAtTime(5400, t0 + 0.3);
+  const g = c.createGain(); g.gain.value = 0.22;
+  src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+};
+export const navClick = () => {
+  if (!on || !ctx) return;
+  tone(340, 0.11, 0.2, "triangle", 170);
+  tone(1250, 0.06, 0.06, "sine", 900);
+  const c = ctx, n = Math.floor(c.sampleRate * 0.22), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { const t = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) * 0.8; }
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.1;
+  const t0 = c.currentTime + 0.03; f.frequency.setValueAtTime(700, t0); f.frequency.exponentialRampToValueAtTime(3200, t0 + 0.2);
+  const g = c.createGain(); g.gain.value = 0.12; src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+};
 export const chime = (i) => { const n = [392, 440, 494, 523, 587, 659, 698]; const f = n[(i | 0) % n.length]; tone(f, 0.5, 0.06, "triangle"); tone(f * 1.5, 0.4, 0.025, "sine"); };
 
 function loop(now) {
@@ -62,9 +84,10 @@ export function initSound() {
   document.body.appendChild(btn);
   btn.addEventListener("click", () => setOn(!on, btn));
   // a remembered "on" starts at the first touch, because browsers block sound before one
-  if (store.get()) { const go = () => { setOn(true, btn); removeEventListener("pointerdown", go); removeEventListener("keydown", go); }; addEventListener("pointerdown", go); addEventListener("keydown", go); }
-  document.addEventListener("click", (e) => { if (on && e.target.closest && e.target.closest("a,button,.pill") && !e.target.closest(".snd")) tick(); }, true);
+  if (store.get()) { const go = (e) => { if (e && e.target && e.target.closest && e.target.closest(".snd")) return; setOn(true, btn); ["pointerdown", "keydown", "touchend"].forEach((n) => removeEventListener(n, go)); }; ["pointerdown", "keydown", "touchend"].forEach((n) => addEventListener(n, go)); }
+  document.addEventListener("click", (e) => { if (!on || !e.target.closest || e.target.closest(".snd")) return; if (e.target.closest(".animated-top-dock__item")) { navClick(); return; } if (e.target.closest("a,button,.pill")) tick(); }, true);
   let lastH = null;
   document.addEventListener("pointerover", (e) => { if (!on || e.pointerType === "touch") return; const t = e.target.closest && e.target.closest(".pill,.hwf-up,.dock button,.dock a,a"); if (t && t !== lastH) { hover(); } lastH = t || null; });
+  addEventListener("message", (e) => { if (e.data && e.data.type === "sb-turn") pageTurn(); });
   addEventListener("cc-step", (e) => { if (on) chime(e.detail); });
 }

@@ -704,7 +704,7 @@ class Panel {
         const dx = p.x - last.x, dy = p.y - last.y;
         const speed = Math.hypot(dx, dy) / (dt / 1000);
         if (this.opts.sim && speed > 0.05 && this.dropQueue.length < 6)
-          this.dropQueue.push({ x: p.x, y: p.y, s: Math.min(speed * 0.035, 0.12) });
+          this.dropQueue.push({ x: p.x, y: p.y, s: Math.min(speed * 0.02, 0.07) });
         this.windTarget = Math.max(-1, Math.min(1, dx / (dt / 1000) * 0.25));
       }
       last = p; lastT = now;
@@ -727,8 +727,8 @@ class Panel {
   stepSim(t) {
     const gl = this.gl;
     if (t > this.nextAutoDrop) {
-      this.dropQueue.push({ x: 0.12 + Math.random() * 0.76, y: 0.12 + Math.random() * 0.76, s: 0.05 + Math.random() * 0.12 });
-      this.nextAutoDrop = t + 2.2 + Math.random() * 3.0;
+      this.dropQueue.push({ x: 0.12 + Math.random() * 0.76, y: 0.12 + Math.random() * 0.76, s: 0.03 + Math.random() * 0.07 });
+      this.nextAutoDrop = t + 5 + Math.random() * 5;
     }
     gl.useProgram(this.simProg);
     gl.viewport(0, 0, SIM_RES, SIM_RES);

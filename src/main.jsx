@@ -5,6 +5,7 @@ import { AnimatedTopDock } from "./tui/shaders/animated-top-dock/AnimatedTopDock
 import { ElementsCollection } from "./tui/shaders/elements/ElementsCollection.js";
 
 import { initSound } from "./sound.js";
+import { initFx } from "./fx.js";
 import HalftoneWordmarkFooter from "./HalftoneFooter.jsx";
 
 const Sketch = lazy(() => import("./sb/Sketch.jsx"));
@@ -36,9 +37,7 @@ function mount(id, node) {
 }
 
 mount("dock", <div className="shader-frame-dock"><AnimatedTopDock variant="sable" proximity={122} spring={0.19} damping={0.7} widthGrowth={17} heightGrowth={16} drop={3.5} /></div>);
-mount("water", <ElementsCollection variant="water" speed={0.7} size={1} particleAmount={1} hue={0} saturation={0} brightness={1} opacity={1} />);
 mount("sk", <InView><Sketch /></InView>);
-mount("wire", <InView><WireframeForms variant="sphere" mode="dark" speed={3} size={1} length={1} density={1} opacity={0.35} hue={0} saturation={1} brightness={1} /></InView>);
 mount("cc", <InView margin="1800px"><CharacterCarousel variant="wave" speed={1} scale={1.55} opacity={1} hue={0} saturation={1} brightness={1} /></InView>);
 
 /* a card in the carousel asks the page to open that project's brief */
@@ -55,6 +54,25 @@ window.addEventListener("message", (e) => {
 });
 
 
-mount("hwf", <InView margin="300px"><HalftoneWordmarkFooter wordmark="raiyaan" bare palette={{ background: "transparent", ink: "#e8e3d6", warm: "#d8b26a" }} height="clamp(110px, 19vw, 360px)" /></InView>);
+function ContactWordmark() {
+  const mq = useRef(typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(min-width: 861px)") : null);
+  const [vertical, setVertical] = useState(mq.current ? mq.current.matches : true);
+  useEffect(() => {
+    const m = mq.current; if (!m) return;
+    const f = () => setVertical(m.matches);
+    m.addEventListener ? m.addEventListener("change", f) : m.addListener(f);
+    return () => { m.removeEventListener ? m.removeEventListener("change", f) : m.removeListener(f); };
+  }, []);
+  const pal = { background: "transparent", ink: "#24231f", warm: "#d4672d" };
+  return (
+    <InView margin="300px">
+      {vertical
+        ? <div className="hv-in"><HalftoneWordmarkFooter wordmark="raiyaan" bare rotate crop={-0.3} palette={pal} height="100%" dotGap={5} radius={70} /></div>
+        : <HalftoneWordmarkFooter wordmark="raiyaan" bare crop={-0.3} palette={pal} height="100%" dotGap={4} radius={50} />}
+    </InView>
+  );
+}
+mount("hwf", <ContactWordmark />);
 
 initSound();
+initFx();

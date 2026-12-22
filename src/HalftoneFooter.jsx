@@ -57,7 +57,7 @@ export default function HalftoneWordmarkFooter({
   meta = "2026",
   columns = [],
   backToTop = true,
-  palette = { background: "#000000", ink: "#e8e3d6", warm: "#d8b26a" },
+  palette = { background: "#f3f0e8", ink: "#24231f", warm: "#d4672d" },
   dotGap = 6,
   radius = 80,
   crop = 0.2,
@@ -68,13 +68,14 @@ export default function HalftoneWordmarkFooter({
   monoFamily = MONO_STACK,
   height = "560px",
   bare = false,
+  rotate = false,
 }) {
   const colors = palette;
   const rootRef = React.useRef(null);
   const canvasRef = React.useRef(null);
   const opts = React.useRef({});
-  opts.current = { colors, dotGap, radius, crop, grain, interactive, fontFamily, fontWeight, wordmark };
-  const key = [wordmark, dotGap, crop, grain, fontFamily, fontWeight, colors.background, colors.ink, colors.warm].join("|");
+  opts.current = { colors, dotGap, radius, crop, grain, interactive, fontFamily, fontWeight, wordmark, rotate };
+  const key = [rotate, wordmark, dotGap, crop, grain, fontFamily, fontWeight, colors.background, colors.ink, colors.warm].join("|");
 
   React.useEffect(() => {
     const root = rootRef.current, canvas = canvasRef.current;
@@ -90,9 +91,8 @@ export default function HalftoneWordmarkFooter({
 
     const layout = () => {
       const o = opts.current;
-      const rect = root.getBoundingClientRect();
-      w = Math.max(1, Math.round(rect.width));
-      h = Math.max(1, Math.round(rect.height));
+      w = Math.max(1, root.offsetWidth);
+      h = Math.max(1, root.offsetHeight);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -106,7 +106,7 @@ export default function HalftoneWordmarkFooter({
       m.font = o.fontWeight + " " + fit + "px " + o.fontFamily;
       const box = m.measureText(word);
       const cap = box.actualBoundingBoxAscent || fit * 0.72;
-      const c = Math.max(0, Math.min(0.6, o.crop));
+      const c = Math.max(-0.5, Math.min(0.6, o.crop));
       m.fillStyle = "#000";
       m.textBaseline = "alphabetic";
       m.fillText(word, (w - box.width) / 2, h + cap * c);
@@ -195,7 +195,7 @@ export default function HalftoneWordmarkFooter({
 
     const loop = (now) => { raf = 0; if (!visible) return; draw(now); if (awake) raf = requestAnimationFrame(loop); };
     const wake = () => { awake = true; if (!raf && visible) raf = requestAnimationFrame(loop); };
-    const toLocal = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const toLocal = (e) => { const b = canvas.getBoundingClientRect(); return opts.current.rotate ? [b.bottom - e.clientY, e.clientX - b.left] : [e.clientX - b.left, e.clientY - b.top]; };
     const onMove = (e) => { if (!opts.current.interactive) return; const p = toLocal(e); px = p[0]; py = p[1]; wake(); };
     const onLeave = () => { px = -1e5; py = -1e5; wake(); };
     const onDown = (e) => {
@@ -212,8 +212,8 @@ export default function HalftoneWordmarkFooter({
     root.addEventListener("pointerdown", onDown);
     let lastW = w;
     const ro = new ResizeObserver(() => {
-      const nw = Math.round(root.getBoundingClientRect().width);
-      if (nw === lastW && Math.abs(Math.round(root.getBoundingClientRect().height) - h) < 2) return;
+      const nw = root.offsetWidth;
+      if (nw === lastW && Math.abs(root.offsetHeight - h) < 2) return;
       lastW = nw; layout(); wake();
     });
     ro.observe(root);

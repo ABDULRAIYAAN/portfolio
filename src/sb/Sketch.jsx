@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import { CANONICAL_SKETCHBOOK_HTML } from "../tui/shaders/sketchbook/sketchbookDocument.js";
 import s0 from "./s0.webp";
 import s1 from "./s1.webp";
-import s2 from "./s2.webp";
 import s3 from "./s3.webp";
 import s4 from "./s4.webp";
 import s5 from "./s5.webp";
@@ -16,7 +15,6 @@ import fNews from "./newsreader.woff2";
 const PAGES = [
   { url: s0, title: "Hello", place: "Raiyaan" },
   { url: s1, title: "VaultDB", place: "Database from scratch" },
-  { url: s2, title: "Orbit", place: "Co-founded startup" },
   { url: s3, title: "GPT from Scratch", place: "Language model" },
   { url: s4, title: "NaviSense", place: "Indoor navigation" },
   { url: s5, title: "FindBack", place: "Lost and found" },
@@ -26,8 +24,8 @@ const PAGES = [
 ];
 
 const HOST = `<style id="host">
-:root{--paper:#000;--ink:#e8e3d6;--ink-soft:rgba(232,227,214,.62);--ink-faint:rgba(232,227,214,.42);--hairline:rgba(232,227,214,.16)}
-html,body,.page{width:100%;height:100%;min-height:0;overflow:hidden;background:#000}
+:root{--paper:#efebe1;--ink:#24231f;--ink-soft:rgba(36,35,31,.62);--ink-faint:rgba(36,35,31,.42);--hairline:rgba(36,35,31,.16)}
+html,body,.page{width:100%;height:100%;min-height:0;overflow:hidden;background:#efebe1}
 body>.wash{display:none}
 .page>.top,.page>.rule,.page>.about,.page>.plates,.page>.contact,.page>.foot{display:none!important}
 #sketchbook{width:100%;height:100%;min-height:0;padding:12px 0 10px;align-content:center}
@@ -47,6 +45,7 @@ function build() {
   if (a < 0 || b < 0) throw new Error("sketchbook source changed");
   h = h.slice(0, a) + "const PAGES=" + JSON.stringify(PAGES) + ";\n" + h.slice(b + "PAGES.forEach(p=>p.url=DIR+p.file);".length);
   h = h.replace("const M=PAGES.length, LAND=6;", "const M=PAGES.length, LAND=0;");
+  h = h.replace("function commit(){\n  if(!turn)return;", "function commit(){\n  if(!turn)return;\n  try{parent.postMessage({type:'sb-turn'},'*');}catch(e){}");
   h = h.replace("Drag the page to turn · Drag the glass across it", "Drag a page to turn it · Drag the glass over the ink");
   return h.replace("</head>", HOST + "</head>");
 }
