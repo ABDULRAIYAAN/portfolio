@@ -410,74 +410,66 @@ function asciiBuild() {
     new Promise((res, rej) => { atlas.onload = res; atlas.onerror = rej; atlas.src = "/rd/me-atlas.png"; }),
   ]);
   load.then(([txt]) => {
-    const rows = txt.split("\n"), R = rows.length, C = 230;
-    const gi = [], cx = [], cy = [];
-    for (let r = 0; r < R; r++) for (let c = 0; c < rows[r].length; c++) {
-      const k = GL.indexOf(rows[r][c]);
-      if (k < 0) continue;
-      gi.push(k); cx.push(c); cy.push(r);
-    }
-    const n = gi.length;
-    const cv = document.createElement("canvas");
-    cv.className = "pt-cv"; cv.setAttribute("aria-hidden", "true");
-    inner.appendChild(cv);
-    const ctx = cv.getContext("2d");
-    const X = new Float32Array(n), Y = new Float32Array(n), VX = new Float32Array(n), VY = new Float32Array(n);
-    const HX = new Float32Array(n), HY = new Float32Array(n);
-    let W = 0, H = 0, dpr = 1, k = 1, cw = 1, ch = 1, started = false, done = false, t0 = 0;
-    const size = () => {
-      const b = inner.getBoundingClientRect();
-      W = Math.max(1, b.width); H = Math.max(1, b.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      cv.style.width = W + "px"; cv.style.height = H + "px";
-      k = W / SRC_W; cw = W / C; ch = cw * 1.8;
-      for (let i = 0; i < n; i++) { HX[i] = cx[i] * cw - P * k; HY[i] = cy[i] * ch - P * k; }
-    };
-    size();
+    const rows = txt.split("\n"), R = rows.length, C = 230, gi = [], cx = [], cy = [];
+    for (let r = 0; r < R; r++) for (let c = 0; c < rows[r].length; c++) { const k = GL.indexOf(rows[r][c]); if (k >= 0) { gi.push(k); cx.push(c); cy.push(r); } }
+    const n = gi.length, cv = document.createElement("canvas"), gl = cv.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
+    if (!gl) throw new Error("no webgl");
+    cv.className = "pt-cv"; cv.setAttribute("aria-hidden", "true"); inner.appendChild(cv);
+    const G = GL.length;
+    /* every character has a scrambled place and a home on the face; scrolling carries it from one to the other.
+       It drifts as a wrong brass letter, corkscrews in, and turns into the right letter on arrival. All of it runs on the GPU. */
+    const VS = `attribute vec2 aS,aH;attribute vec4 aV;uniform vec2 uR;uniform float uP,uT,uZ;varying vec2 vG;
+    void main(){
+      float e=clamp(uP*1.55-aV.x*.55,0.,1.);e=e*e*(3.-2.*e);float u=1.-e,w=aV.y;
+      vec2 s=(aS+.02*vec2(sin(uT*.9+w),cos(uT*.8+w*1.7)))*uR;
+      vec2 p=s*u+aH*uR.x*e+vec2(cos(w+e*5.),sin(w+e*5.))*u*e*uR.x*.16;
+      gl_Position=vec4(p.x/uR.x*2.-1.,1.-p.y/uR.y*2.,0.,1.);gl_PointSize=uZ;
+      vG=vec2(e>.93?aV.z:floor(mod(aV.w+floor(uT*12.)*(1.+mod(aV.w,4.)),${G}.)),e>.8?0.:1.);
+    }`, FS = `precision mediump float;varying vec2 vG;uniform sampler2D uX;
+    void main(){float x=(gl_PointCoord.x*${TH}.-${(TH - TW) / 2}.)/${TW}.;if(x<0.||x>1.)discard;gl_FragColor=texture2D(uX,vec2((floor(vG.x+.5)+clamp(x,.03,.97))/${G}.,(floor(vG.y+.5)+clamp(gl_PointCoord.y,.02,.98))*.5));}`;
+    const pr = gl.createProgram();
+    [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([k, s]) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(pr, o); });
+    gl.linkProgram(pr); gl.useProgram(pr);
+    const S = new Float32Array(n * 2), HM = new Float32Array(n * 2), V = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
-      X[i] = Math.random() * W; Y[i] = Math.random() * H * 1.15 - H * 0.08;
+      const a = Math.random() * 6.2832, q = Math.pow(Math.random(), 0.7) * 0.56;
+      S[i * 2] = 0.5 + Math.cos(a) * q; S[i * 2 + 1] = 0.5 + Math.sin(a) * q;
+      HM[i * 2] = cx[i] / C + (TW / 2 - P) / SRC_W; HM[i * 2 + 1] = cy[i] * 1.8 / C + (TH / 2 - P) / SRC_W;
+      V[i * 4] = (cy[i] / R) * 0.62 + Math.random() * 0.38; V[i * 4 + 1] = Math.random() * 6.2832; V[i * 4 + 2] = gi[i]; V[i * 4 + 3] = (Math.random() * 97) | 0;
     }
-    addEventListener("resize", size);
-    const draw = (time) => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      const kk = 0.07, damp = 0.8, dw = TW * k, dh = TH * k;
-      let moving = 0;
-      const el = (time - t0) / 1000;
-      for (let i = 0; i < n; i++) {
-        const age = el - (HY[i] / H) * 1.1;
-        if (age > 0) {
-          VX[i] = (VX[i] + (HX[i] - X[i]) * kk) * damp; VY[i] = (VY[i] + (HY[i] - Y[i]) * kk) * damp;
-          X[i] += VX[i]; Y[i] += VY[i];
-        }
-        const off = Math.abs(X[i] - HX[i]) + Math.abs(Y[i] - HY[i]);
-        if (off > 0.4) moving++;
-        const warm = off > cw * 1.6 ? TH : 0;
-        ctx.drawImage(atlas, gi[i] * TW, warm, TW, TH, X[i], Y[i], dw, dh);
-      }
-      return moving;
+    [["aS", 2, S], ["aH", 2, HM], ["aV", 4, V]].forEach(([k, m, d]) => { const l = gl.getAttribLocation(pr, k); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, m, gl.FLOAT, false, 0, 0); });
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+    [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const U = {}; ["uR", "uP", "uT", "uZ"].forEach((k) => { U[k] = gl.getUniformLocation(pr, k); });
+    let W = 0, H = 0, dpr = 1, p = 0, t = 0, last = 0, raf = 0, full = false;
+    const size = () => {
+      W = Math.max(1, inner.offsetWidth); H = Math.max(1, inner.offsetHeight); dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px"; gl.viewport(0, 0, cv.width, cv.height);
     };
-    const finish = () => {
-      done = true; fig.classList.remove("pt-anim"); cv.style.opacity = "0";
-      setTimeout(() => cv.remove(), 600);
-      removeEventListener("resize", size);
+    const draw = () => {
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(U.uR, W, H); gl.uniform1f(U.uP, p); gl.uniform1f(U.uT, t % 600); gl.uniform1f(U.uZ, Math.max(3, TH * W / SRC_W * dpr)); gl.drawArrays(gl.POINTS, 0, n);
     };
-    const loop = (time) => {
-      if (done) return;
-      const m = draw(time);
-      if (m === 0 || (time - t0) / 1000 > 4.2) { finish(); return; }
-      requestAnimationFrame(loop);
+    /* 0 until the visitor scrolls; 1 when the portrait is comfortably on screen */
+    const goal = () => {
+      const r = fig.getBoundingClientRect(), vh = innerHeight, end = Math.max(vh * 0.14, Math.min(vh * 0.36, (vh - r.height) * 0.5)), y = window.scrollY;
+      return Math.max(0, Math.min(1, (vh * 0.86 - r.top) / (vh * 0.86 - end), (y - 8) / (vh * 0.4)));
     };
-    fig.classList.add("pt-anim");
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !started) {
-        started = true; io.disconnect(); size();
-        t0 = performance.now(); requestAnimationFrame(loop);
-      }
-    }, { threshold: 0.3 });
-    io.observe(fig);
-  }).catch(() => {});
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - (last || now)) / 1000), g = goal(), d = g - p; last = now; t += dt;
+      p += Math.sign(d) * Math.min(Math.abs(d), Math.max(Math.abs(d) * 5, 0.08) * dt, 0.75 * dt);   // never faster than about a second and a half, even after a jump
+      if (p > 0.999) p = 1;
+      const done = p === 1;
+      if (done !== full) { full = done; fig.classList.toggle("pt-anim", !done); cv.style.opacity = done ? "0" : "1"; }
+      if (!done) draw();
+    };
+    size(); draw();
+    new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) { last = 0; raf = requestAnimationFrame(loop); } else if (fig.getBoundingClientRect().top > 0) { p = 0; } }, { rootMargin: "60px" }).observe(fig);
+    let w0 = innerWidth; addEventListener("resize", () => { if (innerWidth !== w0) { w0 = innerWidth; size(); } });
+  }).catch(() => { fig.classList.remove("pt-anim"); });
 }
 
 /* phones: the floating buttons hide while scrolling and after a short idle, and come back on touch, so they never sit on text */
@@ -495,6 +487,8 @@ function floatCalm() {
   addEventListener("touchstart", () => { root.classList.remove("calm"); arm(); }, { passive: true });
 }
 
+import { initMotion } from "./motion.js";
+
 export function initFx() {
   try { floatCalm(); } catch (e) { console.error(e); }
   try { asciiBuild(); } catch (e) { console.error(e); }
@@ -504,4 +498,5 @@ export function initFx() {
   try { eclipse(); } catch (e) { console.error(e); }
   try { accordion(); } catch (e) { console.error(e); }
   try { accModels(); } catch (e) { console.error(e); }
+  try { initMotion(); } catch (e) { console.error(e); }
 }

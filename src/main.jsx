@@ -6,14 +6,14 @@ import { ElementsCollection } from "./tui/shaders/elements/ElementsCollection.js
 
 import { initSound } from "./sound.js";
 import { initFx } from "./fx.js";
+import { initIntro } from "./intro.js";
+import { initOutro } from "./outro.js";
+import { initScenes } from "./scenes.js";
 import HalftoneWordmarkFooter from "./HalftoneFooter.jsx";
 
 const Sketch = lazy(() => import("./sb/Sketch.jsx"));
 const WireframeForms = lazy(() =>
   import("./tui/shaders/neuform-isolated/NeuformBatchEffects.js").then((m) => ({ default: m.WireframeForms }))
-);
-const CharacterCarousel = lazy(() =>
-  import("./tui/shaders/character-carousel/CharacterCarousel.js").then((m) => ({ default: m.CharacterCarousel }))
 );
 
 /* mount a heavy effect only once its box is near the viewport */
@@ -38,7 +38,6 @@ function mount(id, node) {
 
 mount("dock", <div className="shader-frame-dock"><AnimatedTopDock variant="sable" proximity={122} spring={0.19} damping={0.7} widthGrowth={17} heightGrowth={16} drop={3.5} /></div>);
 mount("sk", <InView><Sketch /></InView>);
-mount("cc", <InView margin="1800px"><CharacterCarousel variant="wave" speed={1} scale={1.55} opacity={1} hue={0} saturation={1} brightness={1} /></InView>);
 
 /* a card in the carousel asks the page to open that project's brief */
 window.addEventListener("message", (e) => {
@@ -76,3 +75,6 @@ mount("hwf", <ContactWordmark />);
 
 initSound();
 initFx();
+try { initIntro(); } catch (e) { console.error(e); if (window.__introEnd) window.__introEnd(); document.documentElement.classList.remove("intro-on"); }
+try { initScenes(); } catch (e) { console.error(e); }
+try { initOutro(); } catch (e) { console.error(e); }
