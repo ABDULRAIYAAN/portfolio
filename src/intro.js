@@ -1,7 +1,7 @@
 /* Opening: a sea of typed characters gathers into "Hello.", then flies past the
    camera and lands exactly on the headline, which takes over from it. */
 import gsap from "gsap";
-import { createGlyphs, seaPts, textPts, fontReady } from "./glyphs.js";
+import { createGlyphs, seaPts, textPts, fontReady, fitText } from "./glyphs.js";
 import { gather, settle } from "./sound.js";
 
 const root = document.documentElement;
@@ -19,10 +19,10 @@ function headline(W, H) {
     const base = pin.getBoundingClientRect().bottom; pin.remove(); s.style.transform = old;
     return { t, x: r.left + r.width / 2 - W / 2, y: base - H / 2, size, w: r.width, brass: i === 1, bottom: r.bottom };
   });
-  const fits = W > 860 && lines.every((l) => l.bottom < H);
+  const fits = lines.every((l) => l.bottom < H - 10);
   if (fits) return { fits, lines };
-  const size = Math.min(W * 0.235, H * 0.2);
-  return { fits, lines: [{ t: "Abdul", x: 0, y: -size * 0.06, size }, { t: "Raiyaan.", x: 0, y: size * 0.82, size, brass: true }] };
+  const b = fitText("Raiyaan.", H * 0.2, W * 0.78), k = b.size;
+  return { fits, lines: [{ ...fitText("Abdul", k, W), x: 0, y: -k * 0.06 }, { ...b, x: 0, y: k * 0.82, brass: true }] };
 }
 
 export function playIntro() {
@@ -71,7 +71,7 @@ export function playIntro() {
   raf = requestAnimationFrame(tick);
 
   let hello = null, born = performance.now();
-  const helloPts = () => { const s = Math.min(W() * 0.46, H() * 0.58); return textPts(G.n, W(), H(), [{ t: "Hello.", x: 0, y: s * 0.26, size: s }], 36); };
+  const helloPts = () => { const f = fitText("Hello.", H() * 0.58, W() * (W() < 861 ? 0.76 : 0.66)); return textPts(G.n, W(), H(), [{ ...f, x: 0, y: f.size * 0.26 }], 36); };
   fontReady().then(() => new Promise((r) => setTimeout(r, Math.max(0, 1100 - (performance.now() - born))))).then(() => {
     if (ended) return;
     hello = helloPts(); G.to(hello); stage = 1; u.sp = 0.9; u.burst = 0.12;

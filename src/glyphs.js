@@ -52,6 +52,14 @@ export function seaPts(n, W, H) {
   return { p, c, s: 15 };
 }
 
+/* Safari's canvas ignores condensed widths, so measure the headline style in the page and squeeze the letters to match */
+export function fitText(t, size, max) {
+  const e = document.createElement("span");
+  e.textContent = t; e.style.cssText = "position:absolute;left:-9999px;top:0;white-space:nowrap;visibility:hidden;font:800 100px/1 'Bricolage Grotesque','Arial Narrow',sans-serif;font-variation-settings:'wdth' 78;letter-spacing:-.02em";
+  document.body.appendChild(e); const r = e.getBoundingClientRect().width / 100; e.remove();
+  const s = Math.min(size, max / r); return { t, size: s, w: s * r };
+}
+
 /* fill text with n evenly spaced glyphs. lines: {t, x, y (baseline), size, w?, brass} in px from the screen centre */
 export function textPts(n, W, H, lines, depth) {
   const k = Math.min(1, 1100 / W), cv = document.createElement("canvas");

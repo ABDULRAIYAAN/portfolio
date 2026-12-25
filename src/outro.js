@@ -1,6 +1,6 @@
 /* Closing: the same characters come back to say goodbye, and the desk gets
    tipped out onto the floor. Objects can be picked up and thrown. */
-import { createGlyphs, seaPts, textPts, fontReady } from "./glyphs.js";
+import { createGlyphs, seaPts, textPts, fontReady, fitText } from "./glyphs.js";
 import { land, grab } from "./sound.js";
 import { playIntro } from "./intro.js";
 
@@ -15,10 +15,10 @@ export function initOutro() {
   let G = null, near = false, raf = 0, last = 0, P = null, tx = 0, ty = 0, p = 0;
 
   function shapes() {
-    const W = G.W, H = G.H, m = W < 861, s = m ? Math.min(W * 0.36, H * 0.22) : Math.min(W * 0.2, H * 0.3);
+    const W = G.W, H = G.H, m = W < 861, f = fitText("See you", H * (m ? 0.22 : 0.3), W * (m ? 0.8 : 0.62)), s = f.size;
     const y = (m ? -0.2 : -0.15) * H;
     const sea = seaPts(G.n, W, H);
-    G.from(sea); G.to(textPts(G.n, W, H, [{ t: "See you", x: 0, y: y - s * 0.06, size: s }, { t: "soon.", x: 0, y: y + s * 0.8, size: s, brass: true }], 40));
+    G.from(sea); G.to(textPts(G.n, W, H, [{ ...f, x: 0, y: y - s * 0.06 }, { ...fitText("soon.", s, W), x: 0, y: y + s * 0.8, brass: true }], 40));
   }
   const prog = () => { const r = sec.getBoundingClientRect(); return Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - innerHeight))); };
 
