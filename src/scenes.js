@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { createGlyphs, seaPts, fontReady } from "./glyphs.js";
 import { database, network, solar, pin, shield, finder, calendar } from "./shapes.js";
 import { key as keySound } from "./sound.js";
+import { warm, breathe } from "./warm.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
@@ -29,16 +30,27 @@ function forge() {
     if (window.__lenis) window.__lenis.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: "smooth" });
   }));
   if (RM) return;
-  once(sec, async () => {
+  let begun = false;
+  const boot = async () => {
+    if (begun) return; begun = true;
     let G = null; try { G = createGlyphs(cv, innerWidth < 861 ? 6000 : 15000); } catch (e) { console.error(e); }
     if (!G) { sec.classList.add("flat"); return; }
     const u = G.u; let S = [], cur = -2, p = prog(sec), mx = 0, my = 0, yaw = 0, slow = 0, fr = 0, w0 = innerWidth;
-    const shapes = () => {
-      const m = G.W < 861, R = m ? Math.min(G.W * 0.29, G.H * 0.19) : Math.min(G.W * 0.2, G.H * 0.3);
-      S = [seaPts(G.n, G.W, G.H), database(G.n, R * 0.88), network(G.n, R), solar(G.n, R * 0.86), shield(G.n, R), pin(G.n, R), finder(G.n, R), calendar(G.n, R)];
+    let job = 0;
+    /* one shape per step: building all eight in a row froze the page for a tenth of a second */
+    const shapes = async () => {
+      const id = ++job, m = G.W < 861, R = m ? Math.min(G.W * 0.29, G.H * 0.19) : Math.min(G.W * 0.2, G.H * 0.3);
+      const next = [];
+      for (const f of [() => seaPts(G.n, G.W, G.H), () => database(G.n, R * 0.88), () => network(G.n, R), () => solar(G.n, R * 0.86), () => shield(G.n, R), () => pin(G.n, R), () => finder(G.n, R), () => calendar(G.n, R)]) {
+        await breathe(); if (id !== job) return;
+        next.push(f());
+      }
+      S = next;
       u.r = R; u.cx = m ? 0 : G.W * 0.2; u.cy = m ? -G.H * 0.17 : -G.H * 0.02; u.shade = 0.72; cur = -2;
     };
-    await fontReady(); shapes();
+    await fontReady(); await shapes();
+    /* one invisible draw, so the graphics driver is ready before the scene is seen */
+    G.from(S[0]); G.to(S[1]); u.a = 0; G.render(0);
     addEventListener("resize", () => { if (innerWidth === w0 && !FINE) return; w0 = innerWidth; G.size(); shapes(); });
     if (FINE) sec.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); u.mx = e.clientX - G.W / 2; u.my = e.clientY - r.top - G.H / 2; mx = u.mx / G.W; my = u.my / G.H; }, { passive: true });
     const tilt = [-0.46, -0.14, -0.5, -0.08, -0.3, -0.06, -0.12];
@@ -57,7 +69,8 @@ function forge() {
       caps.forEach((c, k) => { const on = k === i && f > (i ? 0.3 : 0.4); if (on !== c.classList.contains("on")) c.classList.toggle("on", on); });
       G.render(dt);
     });
-  }, "900px");
+  };
+  once(sec, boot, "900px"); warm(boot);
 }
 
 /* ---------- 4. keycaps: press them, or type on a real keyboard ---------- */

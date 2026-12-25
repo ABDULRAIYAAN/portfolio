@@ -3,6 +3,7 @@
 import gsap from "gsap";
 import { createGlyphs, seaPts, textPts, fontReady, fitText } from "./glyphs.js";
 import { gather, settle } from "./sound.js";
+import { startWarm } from "./warm.js";
 
 const root = document.documentElement;
 const HOLD = 4.2; // seconds "Hello." waits before the page opens by itself
@@ -78,7 +79,7 @@ export function playIntro() {
     gsap.fromTo(u, { p: 0 }, { p: 1, duration: want ? 0.9 : 1.7, ease: "none", onComplete: () => {
       if (ended) return;
       stage = 2; G.from(hello); u.wave = 0; u.p = 0; u.burst = 0; G.to(hello);
-      gate.classList.add("ready"); gsap.to(u, { push: innerWidth < 861 ? 34 : 60, duration: 0.6 });
+      gate.classList.add("ready"); startWarm(); gsap.to(u, { push: innerWidth < 861 ? 34 : 60, duration: 0.6 });
       if (want) open(); else gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: HOLD, ease: "none", onComplete: open });
     } });
   });

@@ -59,8 +59,10 @@ function backToTop() {
       mx = near ? dx * 0.28 : 0;
       my = near ? dy * 0.28 : 0;
     }, { passive: true });
-    const loop = () => {
-      tx += (mx - tx) * 0.18; ty += (my - ty) * 0.18;
+    let last = 0;
+    const loop = (now) => {
+      const k = 1 - Math.pow(0.82, last && now ? Math.min(3, (now - last) * 0.06) : 1); last = now || 0;
+      tx += (mx - tx) * k; ty += (my - ty) * k;
       b.style.setProperty("--tx", tx.toFixed(2) + "px");
       b.style.setProperty("--ty", ty.toFixed(2) + "px");
       requestAnimationFrame(loop);
@@ -366,14 +368,15 @@ function accModels() {
       if (o) { o.tx = ((e.clientX - r.left) / r.width - 0.5) * 1.4; o.ty = ((e.clientY - r.top) / r.height - 0.5) * 0.5; }
     }, { passive: true });
   });
-  const paint = (o, t) => {
+  const paint = (o, t, dt = 16.667) => {
     const { cv, ctx, m } = o, dpr = dprOf();
     const w = cv.clientWidth, h = cv.clientHeight;
     if (w < 20 || h < 20) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    o.px += (o.tx - o.px) * 0.06; o.py += (o.ty - o.py) * 0.06;
+    const ease = 1 - Math.pow(0.94, Math.min(3, dt * 0.06));
+    o.px += (o.tx - o.px) * ease; o.py += (o.ty - o.py) * ease;
     const yaw = o.yaw + (RM ? 0 : t * 0.00028) + o.px, tilt = 0.5 + o.py;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(tilt), sx = Math.sin(tilt);
     const sc = Math.min(w / 4.3, h / 3.2);
@@ -394,7 +397,7 @@ function accModels() {
     if (m.dots) for (const p of P) { ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, 6.2832); ctx.fill(); }
     else for (let i = 0; i < P.length; i += 1) { if (P[i][2] > 0.6) { ctx.beginPath(); ctx.arc(P[i][0], P[i][1], 1.4, 0, 6.2832); ctx.fill(); } }
   };
-  whileVisible(box, (t) => { for (const o of R) { if (o.el.classList.contains("on")) { o.live = true; paint(o, t); } else if (o.live) { o.live = false; setTimeout(() => o.ctx.clearRect(0, 0, o.cv.width, o.cv.height), 600); } } }, "100px");
+  whileVisible(box, (t, dt) => { for (const o of R) { if (o.el.classList.contains("on")) { o.live = true; paint(o, t, dt); } else if (o.live) { o.live = false; setTimeout(() => o.ctx.clearRect(0, 0, o.cv.width, o.cv.height), 600); } } }, "100px");
   if (RM) setTimeout(() => R.forEach((o) => paint(o, 0)), 900);
 }
 

@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
+import { warm, rehearse } from "../warm.js";
 import { CANONICAL_SKETCHBOOK_HTML } from "../tui/shaders/sketchbook/sketchbookDocument.js";
 import s0 from "./s0.webp";
 import s1 from "./s1.webp";
@@ -33,6 +34,7 @@ body>.wash{display:none}
 #sketchbook .sb-wrap{gap:8px}
 #sketchbook .sb-3d{max-width:min(980px,94vw)}
 #sketchbook .sb-captions{min-height:18px}
+#sketchbook .sb-wrap.intro :is(.sb-full img,.sb-half-img){filter:none!important}
 @media(max-width:640px){#sketchbook{padding:4px 0}#sketchbook .sb-wrap{gap:5px}#sketchbook .sb-3d{max-width:100vw}}
 </style>`;
 
@@ -47,13 +49,41 @@ function build() {
   h = h.replace("const M=PAGES.length, LAND=6;", "const M=PAGES.length, LAND=0;");
   h = h.replace("function commit(){\n  if(!turn)return;", "function commit(){\n  if(!turn)return;\n  try{parent.postMessage({type:'sb-turn'},'*');}catch(e){}");
   h = h.replace("Drag the page to turn · Drag the glass across it", "Drag a page to turn it · Drag the glass over the ink");
+  /* the opening flick through the pages waits until the page says the book is in view */
+  if (!h.includes("setTimeout(startIntro,220);")) throw new Error("sketchbook source changed");
+  h = h.replace("setTimeout(startIntro,220);", "booted=true;parent.postMessage({type:'sb-ready'},'*');if(wanted)startIntro();");
+  h = h.replace("let riffle=null,", `let booted=false,wanted=false;
+addEventListener('message',e=>{
+  if(e.source!==parent||!e.data)return;
+  if(e.data.type==='sb-play'&&!wanted){wanted=true;if(booted&&!turn)startIntro();}
+  /* half a page turn, drawn once out of sight */
+  if(e.data.type==='sb-warm'&&booted&&!wanted&&!turn){startTurn('next',.4);setTimeout(()=>{turn=null;idx=0;paint();if(wanted)startIntro();},200);}
+});
+let riffle=null,`);
   return h.replace("</head>", HOST + "</head>");
 }
 
 export default function Sketch() {
-  const doc = useMemo(build, []);
+  const doc = useMemo(build, []), ref = useRef(null);
+  useEffect(() => {
+    const f = ref.current, say = (type) => f.contentWindow && f.contentWindow.postMessage({ type }, "*");
+    let loaded = false, seen = false;
+    const play = () => { if (loaded && seen) say("sb-play"); };
+    const onLoad = () => { loaded = true; play(); };
+    f.addEventListener("load", onLoad);
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting || document.documentElement.classList.contains("intro-on") || f.closest("[data-rehearse]")) return; seen = true; io.disconnect(); play(); }, { threshold: 0.4 });
+    io.observe(f);
+    /* drawing the book ahead of time only helps once its pages are decoded */
+    const onReady = (e) => {
+      if (e.source !== f.contentWindow || !e.data || e.data.type !== "sb-ready") return;
+      warm(() => { setTimeout(() => say("sb-warm"), 200); return rehearse(document.getElementById("skf"), { ms: 600, move: true }); }, 0);
+    };
+    addEventListener("message", onReady);
+    return () => { io.disconnect(); f.removeEventListener("load", onLoad); removeEventListener("message", onReady); };
+  }, []);
   return (
     <iframe
+      ref={ref}
       title="Sketchbook of projects and a letter to my future self"
       srcDoc={doc}
       sandbox="allow-scripts"

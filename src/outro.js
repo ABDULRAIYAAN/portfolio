@@ -3,6 +3,7 @@
 import { createGlyphs, seaPts, textPts, fontReady, fitText } from "./glyphs.js";
 import { land, grab } from "./sound.js";
 import { playIntro } from "./intro.js";
+import { warm, breathe } from "./warm.js";
 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -80,7 +81,8 @@ export function initOutro() {
     p += (prog() - p) * Math.min(1, dt * 9);
     const u = G.u; u.p = Math.min(1, p / 0.62); u.a = Math.min(1, 0.15 + p * 6);
     u.push = fine ? Math.max(0, u.p - 0.8) * 260 : 0;
-    u.tx += (tx * u.p - u.tx) * 0.07; u.ty += (ty * u.p - u.ty) * 0.07;
+    const ease = 1 - Math.pow(0.93, dt * 60);
+    u.tx += (tx * u.p - u.tx) * ease; u.ty += (ty * u.p - u.ty) * ease;
     G.render(dt);
     st.classList.toggle("on", p > 0.55);
     if (P) { if (p > 0.6) P.drop(); else if (p < 0.3) P.reset(); P.step(dt); }
@@ -91,7 +93,8 @@ export function initOutro() {
     try { G = createGlyphs(cv, innerWidth < 861 ? 5600 : 14000); } catch (e) { console.error(e); }
     if (!G) { sec.classList.add("flat"); return; }
     G.u.burst = 0.3; G.u.sp = 0.8;
-    await fontReady(); shapes();
+    await fontReady(); await breathe(); shapes();
+    await breathe(); G.u.a = 0; G.render(0);
     let w = innerWidth;
     addEventListener("resize", () => { if (innerWidth === w && !fine) return; w = innerWidth; G.size(); shapes(); if (P) P.resize(); });
     const go = () => { if (near && !raf) { last = 0; raf = requestAnimationFrame(tick); } };
@@ -103,4 +106,5 @@ export function initOutro() {
     try { const M = await import("matter-js"); await Promise.all(Array.from(box.querySelectorAll("img")).map((i) => { i.loading = "eager"; return i.decode().catch(() => {}); })); P = physics(M.default || M); } catch (e) { console.error(e); }
   }
   new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); boot(); } }, { rootMargin: "1400px" }).observe(sec);
+  warm(boot);
 }

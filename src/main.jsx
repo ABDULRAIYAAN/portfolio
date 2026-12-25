@@ -9,6 +9,7 @@ import { initFx } from "./fx.js";
 import { initIntro } from "./intro.js";
 import { initOutro } from "./outro.js";
 import { initScenes } from "./scenes.js";
+import { warm, rehearse } from "./warm.js";
 import HalftoneWordmarkFooter from "./HalftoneFooter.jsx";
 
 const Sketch = lazy(() => import("./sb/Sketch.jsx"));
@@ -17,7 +18,7 @@ const WireframeForms = lazy(() =>
 );
 
 /* mount a heavy effect only once its box is near the viewport */
-function InView({ children, margin = "400px" }) {
+function InView({ children, margin = "400px", section }) {
   const ref = useRef(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -26,6 +27,8 @@ function InView({ children, margin = "400px" }) {
     if (!("IntersectionObserver" in window)) { setOn(true); return; }
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { rootMargin: margin });
     io.observe(el);
+    warm(() => { setOn(true); io.disconnect(); return new Promise((r) => setTimeout(r, 120)); }, 0);
+    if (section) warm(() => rehearse(document.querySelector(section), { ms: 450 }), 0);
     return () => io.disconnect();
   }, [margin]);
   return <div ref={ref} style={{ position: "absolute", inset: 0 }}>{on ? <Suspense fallback={null}>{children}</Suspense> : null}</div>;
@@ -64,7 +67,7 @@ function ContactWordmark() {
   }, []);
   const pal = { background: "transparent", ink: "#24231f", warm: "#d4672d" };
   return (
-    <InView margin="300px">
+    <InView margin="300px" section="#contact">
       {vertical
         ? <div className="hv-in"><HalftoneWordmarkFooter wordmark="raiyaan" bare rotate crop={-0.3} palette={pal} height="100%" dotGap={5} radius={70} /></div>
         : <HalftoneWordmarkFooter wordmark="raiyaan" bare crop={-0.3} palette={pal} height="100%" dotGap={4} radius={50} />}
@@ -72,6 +75,8 @@ function ContactWordmark() {
   );
 }
 mount("hwf", <ContactWordmark />);
+
+["#stack", "#offscreen", "#experience", "#latest"].forEach((s) => warm(() => rehearse(document.querySelector(s)), 2));
 
 initSound();
 initFx();
